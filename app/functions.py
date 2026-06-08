@@ -14,7 +14,6 @@ logger = logging.getLogger(__name__)
 @monitor()
 async def f(payload: dict, correlation_id: str, db_session):
     logger.info("Function F executing for correlation_id: %s", correlation_id)
-    await asyncio.sleep(1)  # Simulate work
     return {"result": "f_done"}
 
 
@@ -22,7 +21,6 @@ async def f(payload: dict, correlation_id: str, db_session):
 @monitor()
 async def y(payload: dict, correlation_id: str, db_session):
     logger.info("Function Y executing for correlation_id: %s", correlation_id)
-    await asyncio.sleep(1)
     return {"result": "y_done"}
 
 
@@ -30,7 +28,6 @@ async def y(payload: dict, correlation_id: str, db_session):
 @monitor()
 async def z(payload: dict, correlation_id: str, db_session):
     logger.info("Function Z executing for correlation_id: %s", correlation_id)
-    await asyncio.sleep(1)
     return {"result": "z_done"}
 
 
@@ -39,5 +36,4 @@ async def z(payload: dict, correlation_id: str, db_session):
 @monitor()
 async def a(payload: dict, correlation_id: str, db_session):
     logger.info("Function A executing for correlation_id: %s", correlation_id)
-    await asyncio.sleep(1)
     return {"result": "a_done"}

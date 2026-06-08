@@ -55,6 +55,16 @@ class DependencyRequirement(Base):
     trigger_topic: Mapped[str] = mapped_column(String(255), nullable=False)
 
 
+class DeadLetterQueue(Base):
+    __tablename__ = "dead_letter_queue"
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    topic: Mapped[str] = mapped_column(String, nullable=False)
+    raw_payload: Mapped[str] = mapped_column(String, nullable=False)
+    error_reason: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    resolved: Mapped[bool] = mapped_column(default=False)
+
+
 def get_db():
     db = SessionLocal()
     try:

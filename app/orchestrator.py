@@ -18,7 +18,13 @@ def process_monitor_event(payload_str: str, db: Session):
     """
     try:
         data = json.loads(payload_str)
+        if isinstance(data, str):
+            data = json.loads(data)
+
         after = data.get("payload", {}).get("after")
+        if not after:
+            after = data.get("after")
+
         if not after:
             return
 

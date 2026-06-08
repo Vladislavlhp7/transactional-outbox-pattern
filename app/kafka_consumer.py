@@ -9,8 +9,9 @@ import logging
 import os
 
 from aiokafka import AIOKafkaConsumer
+import uuid
 
-from app.database import SessionLocal, Outbox
+from app.database import SessionLocal, Outbox, DeadLetterQueue
 from app.decorators import KAFKA_HANDLERS
 from app.orchestrator import process_monitor_event
 
@@ -47,29 +48,66 @@ async def consume_app_messages():
         async for msg in consumer:
             topic = msg.topic
             payload_str = msg.value.decode("utf-8") if msg.value else "{}"
+            msg_key = getattr(msg, "key", None)
+            logger.info("DEBUG: RECEIVED MESSAGE on %s, KEY: %s, VALUE: %s", topic, msg_key, payload_str)
 
             try:
                 data = json.loads(payload_str)
-            except json.JSONDecodeError:
-                continue
+                if isinstance(data, str):
+                    data = json.loads(data)
 
-            after = data.get("payload", {}).get("after", data)
-            if "aggregate_id" in data:
                 after = data
-            elif "payload" in data and isinstance(data["payload"], str):
+                if isinstance(data, dict):
+                    after = data.get("payload", {}).get("after", data)
+                    if "aggregate_id" in data:
+                        after = data
+                    elif "payload" in data and isinstance(data["payload"], str):
+                        try:
+                            after = json.loads(data["payload"])
+                        except Exception:
+                            after = data
+
+                # Extract correlation ID from Key (Debezium EventRouter)
+                correlation_id = None
+                if msg_key:
+                    try:
+                        correlation_id = msg_key.decode("utf-8").strip('"')
+                    except Exception:
+                        pass
+
+                if not correlation_id and isinstance(after, dict):
+                    correlation_id = after.get("aggregate_id")
+
+                if not correlation_id:
+                    raise Exception("Missing correlation_id")
+
+                outbox_id = None
+                if (
+                    isinstance(data, dict)
+                    and "payload" in data
+                    and isinstance(data["payload"], dict)
+                    and "after" in data["payload"]
+                ):
+                    outbox_id = data["payload"]["after"].get("id")
+
+            except Exception as e:
+                logger.error("Error parsing message payload: %s. Routing to DLQ.", e)
+                db = SessionLocal()
                 try:
-                    after = json.loads(data["payload"])
-                except json.JSONDecodeError:
-                    after = data
-
-            if not after or "aggregate_id" not in after:
+                    dlq_entry = DeadLetterQueue(
+                        id=uuid.uuid4(),
+                        topic=topic,
+                        raw_payload=payload_str,
+                        error_reason=str(e),
+                        resolved=False,
+                    )
+                    db.add(dlq_entry)
+                    db.commit()
+                except Exception as dlq_err:
+                    logger.error("Failed to write to DLQ: %s", dlq_err)
+                finally:
+                    db.close()
                 continue
-
-            outbox_id = None
-            if "payload" in data and isinstance(data["payload"], dict) and "after" in data["payload"]:
-                outbox_id = data["payload"]["after"].get("id")
-
-            correlation_id = after.get("aggregate_id")
 
             db = SessionLocal()
             try:

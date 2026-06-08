@@ -25,3 +25,12 @@ CREATE TABLE dependency_requirements (
 
 CREATE INDEX idx_monitor_events_correlation ON monitor_events_raw(correlation_id, event_type, function_name);
 CREATE INDEX idx_dependency_req_function ON dependency_requirements(required_function);
+
+CREATE TABLE dead_letter_queue (
+    id UUID PRIMARY KEY,
+    topic VARCHAR(255) NOT NULL,
+    raw_payload TEXT NOT NULL,
+    error_reason TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved BOOLEAN DEFAULT FALSE
+);

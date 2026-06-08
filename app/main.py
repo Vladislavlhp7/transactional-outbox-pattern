@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app.database import Outbox, MonitorEventsRaw, SessionLocal
+from app.database import Outbox, MonitorEventsRaw, DeadLetterQueue, SessionLocal
 from app.decorators import sync_dependencies
 from app.kafka_consumer import consume_app_messages
 from app.poller import fallback_poller
@@ -63,6 +63,7 @@ def configure_debezium():
             "database.password": "password",
             "database.dbname": "outbox_db",
             "database.server.name": "dbserver1",
+            "topic.prefix": "dbserver1",
             "plugin.name": "pgoutput",
             "table.include.list": "public.outbox,public.monitor_events_raw",
             "tombstones.on.delete": "false",
@@ -86,7 +87,7 @@ def configure_debezium():
     }
     try:
         response = requests.post(
-            "http://localhost:8083/connectors",
+            "http://kafka-connect:8083/connectors",
             json=config,
             headers={"Content-Type": "application/json"},
             timeout=10,
@@ -113,44 +114,70 @@ def read_root():
     return HTMLResponse(content='<meta http-equiv="refresh" content="0; url=/static/index.html" />')
 
 
-@app.post("/trigger-flow", response_model=TriggerResponse)
-async def trigger_flow():
+@app.post("/api/sagas", response_model=TriggerResponse)
+async def create_saga():
     """
-    Triggers f, y, and z by inserting events into the outbox targeting their channels.
+    Creates a new saga session.
     """
     correlation_id = str(uuid.uuid4())
     db = SessionLocal()
     try:
-        for channel in ["CH1", "CH3", "CH5"]:
-            trigger_event = Outbox(
-                topic=channel,
-                aggregate_type="manual_trigger",
-                aggregate_id=correlation_id,
-                type="TRIGGER",
-                payload={"trigger_source": "manual_api"},
-            )
-            db.add(trigger_event)
+        start_event = Outbox(
+            topic="SAGA_START",
+            aggregate_type="saga",
+            aggregate_id=correlation_id,
+            type="SAGA_START",
+            payload={"source": "manual_api"},
+        )
+        db.add(start_event)
         db.commit()
-        logger.info("Triggering Saga correlation_id: %s", correlation_id)
+        logger.info("Created Saga correlation_id: %s", correlation_id)
     finally:
         db.close()
 
     return TriggerResponse(correlation_id=correlation_id)
 
 
+@app.post("/api/sagas/{correlation_id}/trigger/{function_name}")
+async def trigger_function(correlation_id: str, function_name: str):
+    """
+    Triggers a specific function for a saga.
+    """
+    topic_map = {"f": "CH1", "y": "CH3", "z": "CH5", "a": "CH7"}
+    if function_name not in topic_map:
+        return {"error": "Invalid function name"}
+
+    db = SessionLocal()
+    try:
+        trigger_event = Outbox(
+            topic=topic_map[function_name],
+            aggregate_type="manual_trigger",
+            aggregate_id=correlation_id,
+            type="TRIGGER",
+            payload={"trigger_source": "manual_api"},
+        )
+        db.add(trigger_event)
+        db.commit()
+        logger.info("Triggering %s for Saga %s", function_name, correlation_id)
+    finally:
+        db.close()
+    return {"status": "ok"}
+
+
 @app.get("/api/dashboard-data")
-def dashboard_data():
+def dashboard_data(correlation_id: str = None):
     """Aggregates dashboard data."""
     db = SessionLocal()
     try:
-        triggers = (
-            db.query(Outbox)
-            .filter(Outbox.type == "TRIGGER")
-            .order_by(Outbox.created_at.desc())
-            .limit(100)
-            .all()
-        )
-        raw_events = db.query(MonitorEventsRaw).order_by(MonitorEventsRaw.created_at.desc()).limit(300).all()
+        triggers_query = db.query(Outbox).filter(Outbox.type.in_(["TRIGGER", "SAGA_START"]))
+        events_query = db.query(MonitorEventsRaw)
+
+        if correlation_id:
+            triggers_query = triggers_query.filter(Outbox.aggregate_id == correlation_id)
+            events_query = events_query.filter(MonitorEventsRaw.correlation_id == correlation_id)
+
+        triggers = triggers_query.order_by(Outbox.created_at.desc()).limit(100).all()
+        raw_events = events_query.order_by(MonitorEventsRaw.created_at.desc()).limit(300).all()
 
         return {
             "triggers": [
@@ -172,5 +199,30 @@ def dashboard_data():
                 for e in raw_events
             ],
         }
+    finally:
+        db.close()
+
+
+@app.get("/api/dlq")
+def get_dlq_messages():
+    """Returns unresolved DLQ messages."""
+    db = SessionLocal()
+    try:
+        dlq_items = (
+            db.query(DeadLetterQueue)
+            .filter_by(resolved=False)
+            .order_by(DeadLetterQueue.created_at.desc())
+            .all()
+        )
+        return [
+            {
+                "id": str(item.id),
+                "topic": item.topic,
+                "raw_payload": item.raw_payload,
+                "error_reason": item.error_reason,
+                "created_at": item.created_at.isoformat(),
+            }
+            for item in dlq_items
+        ]
     finally:
         db.close()

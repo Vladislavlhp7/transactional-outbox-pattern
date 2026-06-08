@@ -122,12 +122,21 @@ def test_orchestrator(db_session):
     assert "Dependencies" in triggers[0].payload["reason"]
 
 
-def test_api_trigger_flow(client, db_session):
-    response = client.post("/trigger-flow")
+def test_api_individual_triggers(client, db_session):
+    response = client.post("/api/sagas")
     assert response.status_code == 200
 
     data = response.json()
     assert "correlation_id" in data
+    correlation_id = data["correlation_id"]
+
+    start_events = db_session.query(Outbox).filter_by(type="SAGA_START").all()
+    assert len(start_events) == 1
+
+    # Trigger individually
+    client.post(f"/api/sagas/{correlation_id}/trigger/f")
+    client.post(f"/api/sagas/{correlation_id}/trigger/y")
+    client.post(f"/api/sagas/{correlation_id}/trigger/z")
 
     # Verify outbox trigger entries were generated for the starting functions
     triggers = db_session.query(Outbox).filter_by(type="TRIGGER").all()
@@ -143,6 +152,7 @@ class MockKafkaMessage:
     def __init__(self, topic, value_dict):
         self.topic = topic
         self.value = json.dumps(value_dict).encode("utf-8")
+        self.key = None
 
 
 def create_mock_consumer(messages):
@@ -288,3 +298,24 @@ async def test_fallback_poller(db_session):
 
     assert old_event.processed is True
     assert new_event.processed is False
+
+
+@pytest.mark.asyncio
+async def test_dlq_consumer(monkeypatch, db_session):
+    from app.kafka_consumer import consume_app_messages
+    from app.database import DeadLetterQueue
+
+    # Send a message with a malformed payload that will raise an exception during JSON decode of the inner payload
+    msg = MockKafkaMessage("CH1", {"payload": {"after": {"id": "123", "payload": "this-is-not-json"}}})
+
+    mock_consumer_class = create_mock_consumer([msg])
+    monkeypatch.setattr("app.kafka_consumer.AIOKafkaConsumer", mock_consumer_class)
+
+    await consume_app_messages()
+
+    # Verify the message was written to the DLQ table
+    dlq_entries = db_session.query(DeadLetterQueue).all()
+    assert len(dlq_entries) == 1
+    assert dlq_entries[0].topic == "CH1"
+    assert "this-is-not-json" in dlq_entries[0].raw_payload
+    assert dlq_entries[0].resolved is False
