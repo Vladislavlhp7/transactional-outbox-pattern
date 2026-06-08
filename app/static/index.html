@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saga Outbox Orchestrator Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="container glass-panel">
+        <header>
+            <div>
+                <h1>Saga Orchestrator</h1>
+                <p>Real-time Outbox Pattern Monitoring</p>
+            </div>
+            <button id="triggerBtn" class="btn-primary">Trigger New Saga</button>
+        </header>
+
+        <div class="dashboard-grid">
+            <section class="panel active-sagas">
+                <h2>Active Sagas</h2>
+                <div id="sagasContainer" class="sagas-container">
+                    <!-- Saga cards will be injected here -->
+                </div>
+            </section>
+
+            <section class="panel event-stream">
+                <h2>Raw Event Stream</h2>
+                <div id="streamContainer" class="stream-container">
+                    <!-- Raw events will be injected here -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

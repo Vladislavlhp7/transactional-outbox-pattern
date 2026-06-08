@@ -1,0 +1,324 @@
+:root {
+    --bg-dark: #0a0b10;
+    --glass-bg: rgba(20, 22, 35, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --accent-primary: #8a2be2;
+    --accent-secondary: #00d2ff;
+    --text-main: #ffffff;
+    --text-muted: #a0a5b5;
+    --success: #00e676;
+    --warning: #ffea00;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* Animated Background Blobs */
+.background-blobs {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    overflow: hidden;
+}
+
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.5;
+    animation: float 20s infinite alternate;
+}
+
+.blob-1 {
+    width: 500px;
+    height: 500px;
+    background: var(--accent-primary);
+    top: -100px;
+    left: -100px;
+}
+
+.blob-2 {
+    width: 400px;
+    height: 400px;
+    background: var(--accent-secondary);
+    bottom: -100px;
+    right: -100px;
+    animation-delay: -5s;
+}
+
+@keyframes float {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(100px, 50px) scale(1.2); }
+}
+
+/* Glassmorphism Container */
+.container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 30px;
+    border-radius: 24px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 20px;
+}
+
+h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+header p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin-top: 5px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent-primary), #6a11cb);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -10px var(--accent-primary);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+}
+
+.panel h2 {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+/* Saga Cards */
+.sagas-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.saga-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px;
+    transition: transform 0.3s ease;
+    animation: slideIn 0.5s ease forwards;
+}
+
+.saga-card:hover {
+    transform: translateX(5px);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.saga-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.saga-id {
+    font-family: monospace;
+    color: var(--accent-secondary);
+    font-size: 0.9rem;
+    background: rgba(0, 210, 255, 0.1);
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.saga-status {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.status-active {
+    background: rgba(255, 234, 0, 0.1);
+    color: var(--warning);
+}
+
+.status-completed {
+    background: rgba(0, 230, 118, 0.1);
+    color: var(--success);
+}
+
+.saga-steps {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    margin-top: 25px;
+    padding: 0 10px;
+}
+
+.saga-steps::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    right: 20px;
+    height: 2px;
+    background: var(--glass-border);
+    z-index: 1;
+}
+
+.step {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.step-indicator {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-dark);
+    border: 2px solid var(--glass-border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+}
+
+.step.pending .step-indicator {
+    color: var(--text-muted);
+}
+
+.step.started .step-indicator {
+    border-color: var(--warning);
+    color: var(--warning);
+    box-shadow: 0 0 10px rgba(255, 234, 0, 0.2);
+}
+
+.step.completed .step-indicator {
+    border-color: var(--success);
+    background: var(--success);
+    color: var(--bg-dark);
+    box-shadow: 0 0 15px rgba(0, 230, 118, 0.3);
+}
+
+.step-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* Event Stream */
+.stream-container {
+    height: 600px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 10px;
+}
+
+.stream-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.stream-container::-webkit-scrollbar-thumb {
+    background: var(--glass-border);
+    border-radius: 3px;
+}
+
+.event-item {
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border-left: 3px solid var(--text-muted);
+    font-size: 0.85rem;
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.event-item.type-START {
+    border-left-color: var(--warning);
+}
+
+.event-item.type-END {
+    border-left-color: var(--success);
+}
+
+.event-item.type-TRIGGER {
+    border-left-color: var(--accent-primary);
+}
+
+.event-time {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    margin-bottom: 4px;
+}
+
+.event-desc {
+    color: var(--text-main);
+    line-height: 1.4;
+}
+
+.highlight {
+    color: var(--accent-secondary);
+    font-family: monospace;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
