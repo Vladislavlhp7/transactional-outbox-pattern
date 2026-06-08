@@ -6,6 +6,9 @@ This repository is a fully functional demonstration of the **Transactional Outbo
 
 ![Frontend Dashboard](assets/frontend.png)
 
+### Interactive Graph Demo
+![Interactive Drag and Trigger Demo](assets/demo.webp)
+
 The system is designed to gracefully handle partial failures in distributed microservices by ensuring that database commits and message broker publishing are atomic.
 
 ### 1. The Transactional Outbox Pattern
