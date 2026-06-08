@@ -322,3 +322,204 @@ header p {
     from { opacity: 0; }
     to { opacity: 1; }
 }
+
+/* Tabs */
+.tabs {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.tab-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    color: var(--text-main);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.tab-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+.tab-btn.active {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+}
+
+/* Graph UI */
+.saga-graph-container {
+    position: relative;
+    height: 480px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    overflow: hidden;
+}
+
+.graph-node {
+    position: absolute;
+    width: 140px;
+    height: 110px;
+    background: rgba(15, 16, 26, 0.85);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 10px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    cursor: grab;
+    user-select: none;
+    z-index: 5;
+    transition: box-shadow 0.3s, border-color 0.3s;
+}
+
+.graph-node:active {
+    cursor: grabbing;
+}
+
+.node-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+    text-align: center;
+    pointer-events: none;
+}
+
+.node-status-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+}
+
+.agg-subtext {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.node-btn {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    padding: 4px 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.node-btn:hover:not(:disabled) {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 10px rgba(138, 43, 226, 0.4);
+}
+
+.node-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Node States */
+.graph-node.pending {
+    border-color: var(--glass-border);
+}
+.graph-node.pending .node-status-label {
+    color: var(--text-muted);
+}
+
+.graph-node.triggered {
+    border-color: var(--accent-secondary);
+    box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+}
+.graph-node.triggered .node-status-label {
+    color: var(--accent-secondary);
+}
+
+.graph-node.started {
+    border-color: var(--warning);
+    box-shadow: 0 0 20px rgba(255, 234, 0, 0.2);
+}
+.graph-node.started .node-status-label {
+    color: var(--warning);
+}
+
+.graph-node.completed {
+    border-color: var(--success);
+    box-shadow: 0 0 25px rgba(0, 230, 118, 0.35);
+}
+.graph-node.completed .node-status-label {
+    color: var(--success);
+}
+
+.graph-node.failed {
+    border-color: #ff1744;
+    box-shadow: 0 0 20px rgba(255, 23, 68, 0.35);
+}
+.graph-node.failed .node-status-label {
+    color: #ff1744;
+}
+
+/* SVG Lines */
+.graph-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.graph-lines path {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 2.5;
+    transition: stroke 0.3s ease, stroke-width 0.3s ease;
+}
+
+.graph-lines path.active {
+    stroke: var(--accent-secondary);
+    stroke-width: 3.5;
+    filter: drop-shadow(0 0 6px var(--accent-secondary));
+}
+
+/* DLQ Table */
+.dlq-table-container {
+    overflow-x: auto;
+}
+.dlq-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+.dlq-table th, .dlq-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--glass-border);
+}
+.dlq-table th {
+    font-weight: 600;
+    color: var(--text-muted);
+    background: rgba(0,0,0,0.2);
+}
+.dlq-table td {
+    color: var(--text-main);
+}
+.dlq-table .raw-payload {
+    font-family: monospace;
+    color: var(--warning);
+    word-break: break-all;
+    max-width: 300px;
+}

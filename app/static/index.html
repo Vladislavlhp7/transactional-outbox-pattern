@@ -17,16 +17,76 @@
         <header>
             <div>
                 <h1>Saga Orchestrator</h1>
-                <p>Real-time Outbox Pattern Monitoring</p>
+                <p>Real-time Single Saga Visualization</p>
             </div>
-            <button id="triggerBtn" class="btn-primary">Trigger New Saga</button>
+            <button id="triggerBtn" class="btn-primary">Restart Exercise (New Saga)</button>
         </header>
 
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-graph" onclick="switchTab('graph')">Saga Graph</button>
+            <button class="tab-btn" id="tab-dlq" onclick="switchTab('dlq')">Dead Letter Queue</button>
+        </div>
+
         <div class="dashboard-grid">
-            <section class="panel active-sagas">
-                <h2>Active Sagas</h2>
-                <div id="sagasContainer" class="sagas-container">
-                    <!-- Saga cards will be injected here -->
+            <section id="graphSection" class="panel graph-panel">
+                <h2>Active Saga Flow: <span id="currentSagaId" class="saga-id">None</span></h2>
+                
+                <div class="saga-graph-container" id="sagaGraph">
+                    <!-- Dynamic SVG background canvas -->
+                    <svg class="graph-lines" id="graphLines">
+                        <path id="line-f" class="line" d="" />
+                        <path id="line-y" class="line" d="" />
+                        <path id="line-z" class="line" d="" />
+                        <path id="line-a" class="line" d="" />
+                    </svg>
+
+                    <!-- Draggable Node Cards -->
+                    <div id="node-f" class="graph-node pending" style="left: 8%; top: 8%;">
+                        <div class="node-title">Function F</div>
+                        <span class="node-status-label">pending</span>
+                        <button class="node-btn" onclick="triggerFunction('f', this)">Trigger</button>
+                    </div>
+                    <div id="node-y" class="graph-node pending" style="left: 8%; top: 38%;">
+                        <div class="node-title">Function Y</div>
+                        <span class="node-status-label">pending</span>
+                        <button class="node-btn" onclick="triggerFunction('y', this)">Trigger</button>
+                    </div>
+                    <div id="node-z" class="graph-node pending" style="left: 8%; top: 68%;">
+                        <div class="node-title">Function Z</div>
+                        <span class="node-status-label">pending</span>
+                        <button class="node-btn" onclick="triggerFunction('z', this)">Trigger</button>
+                    </div>
+
+                    <div id="node-agg" class="graph-node pending" style="left: 45%; top: 38%;">
+                        <div class="node-title">Aggregator</div>
+                        <span class="node-status-label">waiting</span>
+                        <span class="agg-subtext">(F + Y + Z)</span>
+                    </div>
+
+                    <div id="node-a" class="graph-node pending" style="left: 80%; top: 38%;">
+                        <div class="node-title">Function A</div>
+                        <span class="node-status-label">pending</span>
+                        <button class="node-btn" onclick="triggerFunction('a', this)">Trigger</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="dlqSection" class="panel dlq-panel" style="display: none;">
+                <h2>Dead Letter Queue (Unprocessable Messages)</h2>
+                <div class="dlq-table-container">
+                    <table class="dlq-table">
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Error Reason</th>
+                                <th>Raw Payload</th>
+                                <th>Created At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dlqContainer">
+                            <!-- DLQ Items injected here -->
+                        </tbody>
+                    </table>
                 </div>
             </section>
 
