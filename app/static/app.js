@@ -10,10 +10,10 @@ let lastTriggerCount = 0;
 function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(`tab-${tab}`).classList.add('active');
-    
+
     document.getElementById('graphSection').style.display = tab === 'graph' ? 'block' : 'none';
     document.getElementById('dlqSection').style.display = tab === 'dlq' ? 'block' : 'none';
-    
+
     if (tab === 'dlq') {
         fetchDlqData();
     }
@@ -39,6 +39,28 @@ async function triggerFlow() {
     }
 }
 
+async function triggerAirflowFlow() {
+    const airflowBtn = document.getElementById('airflowTriggerBtn');
+    if (!airflowBtn) return;
+    airflowBtn.disabled = true;
+    airflowBtn.textContent = 'Creating...';
+    try {
+        const response = await fetch('/api/sagas/airflow', { method: 'POST' });
+        const data = await response.json();
+        currentSagaId = data.correlation_id;
+        currentSagaIdSpan.textContent = currentSagaId;
+        resetGraph();
+    } catch (e) {
+        console.error(e);
+    } finally {
+        setTimeout(() => {
+            airflowBtn.disabled = false;
+            airflowBtn.textContent = 'Create & Run Airflow Saga';
+            fetchData();
+        }, 500);
+    }
+}
+
 async function triggerFunction(functionName, btn) {
     if (!currentSagaId) return;
     btn.disabled = true;
@@ -53,11 +75,15 @@ async function triggerFunction(functionName, btn) {
 }
 
 triggerBtn.addEventListener('click', triggerFlow);
+const airflowTriggerBtn = document.getElementById('airflowTriggerBtn');
+if (airflowTriggerBtn) {
+    airflowTriggerBtn.addEventListener('click', triggerAirflowFlow);
+}
 
 // Draggable canvas functionality
 function makeDraggable(el, container) {
     let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-    
+
     el.addEventListener('mousedown', dragMouseDown);
     el.addEventListener('touchstart', dragMouseDown, { passive: false });
 
@@ -115,7 +141,7 @@ function makeDraggable(el, container) {
         document.removeEventListener('touchend', closeDragElement);
         document.removeEventListener('mousemove', elementDrag);
         document.removeEventListener('touchmove', elementDrag);
-        
+
         el.style.zIndex = 5; // Reset z-index
     }
 }
@@ -150,10 +176,10 @@ function updateLines() {
     const portF = getOutputPort(f);
     const portY = getOutputPort(y);
     const portZ = getOutputPort(z);
-    
+
     const portAggIn = getInputPort(agg);
     const portAggOut = getOutputPort(agg);
-    
+
     const portA = getInputPort(a);
 
     setBezierPath('line-f', portF, portAggIn);
@@ -234,9 +260,9 @@ function resetGraph() {
 
 function updateGraphState(sagas) {
     if (!currentSagaId || !sagas[currentSagaId]) return;
-    
+
     const saga = sagas[currentSagaId];
-    
+
     // 1. Update F, Y, Z states and their lines
     ['f', 'y', 'z'].forEach(fn => {
         const state = saga.steps[fn];
@@ -355,7 +381,7 @@ async function fetchDlqData() {
     try {
         const res = await fetch('/api/dlq');
         const dlqItems = await res.json();
-        
+
         dlqContainer.innerHTML = '';
         if (dlqItems.length === 0) {
             dlqContainer.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No messages in Dead Letter Queue</td></tr>';

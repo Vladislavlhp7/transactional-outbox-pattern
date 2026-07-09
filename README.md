@@ -44,6 +44,10 @@ The project simulates a distributed Saga with four specific functions (`f`, `y`,
 - Functions `f`, `y`, and `z` execute asynchronously in parallel.
 - Function `a` is a terminal aggregator that **must wait** for the completion of all three dependencies.
 
+We demonstrate two different ways to orchestrate this saga:
+1. **Internal Orchestrator (Lightweight)**: An isolated Python service that listens to an internal `monitor_events_raw` topic.
+2. **Apache Airflow Orchestrator**: A DAG-based orchestration layer that leverages Airflow's `SqlSensor`s.
+
 This is managed by an isolated `Orchestrator` service that listens to an internal `monitor_events_raw` topic. 
 
 ```mermaid
@@ -99,12 +103,25 @@ Distributed systems cannot use standard ACID rollbacks. If a step in the Saga fa
 
 1. Make sure Docker and Docker Compose are installed.
 2. Spin up the cluster:
+   
+   **Option A: Lightweight (Without Airflow)**
    ```bash
    docker compose up -d --build
+   ```
+   
+   **Option B: Full Stack (With Airflow)**
+   ```bash
+   docker compose --profile airflow up -d --build
    ```
 3. Open the interactive dashboard in your browser:
    ```
    http://localhost:8000/static/index.html
    ```
-4. Click **Create New Saga Session**.
+4. Click **Create New Saga Session** or **Create & Run Airflow Saga** (if Airflow is running).
 5. Individually trigger the parallel functions (`F`, `Y`, `Z`) and watch the Orchestrator automatically trigger `A` once all dependencies are met!
+
+## Managing Airflow
+If running with the `airflow` profile, you can access the Airflow Web UI directly:
+- **URL**: `http://localhost:8081`
+- **Username**: `admin`
+- **Password**: `admin`
