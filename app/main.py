@@ -138,6 +138,43 @@ async def create_saga():
     return TriggerResponse(correlation_id=correlation_id)
 
 
+@app.post("/api/sagas/airflow", response_model=TriggerResponse)
+async def create_airflow_saga():
+    """
+    Creates a new saga session and triggers Airflow DAG.
+    """
+    correlation_id = str(uuid.uuid4())
+    db = SessionLocal()
+    try:
+        start_event = Outbox(
+            topic="SAGA_START",
+            aggregate_type="saga",
+            aggregate_id=correlation_id,
+            type="SAGA_START",
+            payload={"source": "airflow_api"},
+        )
+        db.add(start_event)
+        db.commit()
+        logger.info("Created Airflow Saga correlation_id: %s", correlation_id)
+    finally:
+        db.close()
+
+    # Trigger Airflow DAG
+    try:
+        airflow_url = "http://airflow-webserver:8080/api/v1/dags/saga_orchestrator/dagRuns"
+        auth = ("admin", "admin")
+        payload = {"conf": {"correlation_id": correlation_id}}
+        response = requests.post(airflow_url, json=payload, auth=auth, timeout=5)
+        if response.status_code in (200, 201):
+            logger.info("Triggered Airflow DAG successfully")
+        else:
+            logger.error("Failed to trigger Airflow DAG: %s", response.text)
+    except Exception as e:
+        logger.error("Could not reach Airflow Webserver: %s", e)
+
+    return TriggerResponse(correlation_id=correlation_id)
+
+
 @app.post("/api/sagas/{correlation_id}/trigger/{function_name}")
 async def trigger_function(correlation_id: str, function_name: str):
     """

@@ -19,7 +19,10 @@
                 <h1>Saga Orchestrator</h1>
                 <p>Real-time Single Saga Visualization</p>
             </div>
-            <button id="triggerBtn" class="btn-primary">Restart Exercise (New Saga)</button>
+            <div style="display: flex; gap: 10px;">
+                <button id="triggerBtn" class="btn-primary">Create Manual Saga</button>
+                <button id="airflowTriggerBtn" class="btn-primary" style="background: linear-gradient(135deg, #00A3E0 0%, #007bb5 100%);">Create & Run Airflow Saga</button>
+            </div>
         </header>
 
         <div class="tabs">
@@ -30,7 +33,7 @@
         <div class="dashboard-grid">
             <section id="graphSection" class="panel graph-panel">
                 <h2>Active Saga Flow: <span id="currentSagaId" class="saga-id">None</span></h2>
-                
+
                 <div class="saga-graph-container" id="sagaGraph">
                     <!-- Dynamic SVG background canvas -->
                     <svg class="graph-lines" id="graphLines">
