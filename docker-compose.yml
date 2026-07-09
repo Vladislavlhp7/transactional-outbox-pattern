@@ -84,6 +84,7 @@ services:
 
   airflow-init:
     image: apache/airflow:2.9.2-python3.10
+    profiles: ["airflow"]
     depends_on:
       - postgres
     environment:
@@ -94,6 +95,7 @@ services:
 
   airflow-webserver:
     image: apache/airflow:2.9.2-python3.10
+    profiles: ["airflow"]
     depends_on:
       - postgres
       - airflow-init
@@ -116,6 +118,7 @@ services:
 
   airflow-scheduler:
     image: apache/airflow:2.9.2-python3.10
+    profiles: ["airflow"]
     depends_on:
       - postgres
       - airflow-init
